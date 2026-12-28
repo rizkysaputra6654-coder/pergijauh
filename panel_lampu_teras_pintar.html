@@ -1,0 +1,2746 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lampu Teras" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Panel Lampu Teras Pintar</title>
+
+  <!-- Favicon SVG Inline -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1120'/%3E%3Cpath d='M32 12c-9.4 0-17 7.6-17 17 0 6.2 3.3 11.6 8.3 14.6 1 .6 1.7 1.8 1.7 3V48h14v-1.4c0-1.2.7-2.4 1.7-3 5-3 8.3-8.4 8.3-14.6 0-9.4-7.6-17-17-17z' fill='%23fbbf24'/%3E%3Crect x='25' y='49' width='14' height='4' rx='2' fill='%2394a3b8'/%3E%3Cpath d='M28 56h8' stroke='%2394a3b8' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <style>
+    /* =========================================================
+       DESIGN TOKENS & TEMA (DARK / LIGHT)
+       ========================================================= */
+    :root {
+      --bg: #0b1120;
+      --bg-elev: rgba(15, 23, 42, 0.82);
+      --bg-card: rgba(17, 25, 46, 0.78);
+      --bg-input: #0f172a;
+      --bg-hover: rgba(51, 65, 85, 0.45);
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --accent: #6366f1;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.15);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.15);
+
+      --shadow-card: 0 12px 32px -12px rgba(2, 6, 23, 0.75);
+      --shadow-lamp-on: 0 0 60px -10px rgba(251, 191, 36, 0.4), 0 16px 40px -12px rgba(245, 158, 11, 0.25);
+
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --nav-height: 68px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-elev: rgba(255, 255, 255, 0.88);
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --bg-input: #f8fafc;
+      --bg-hover: rgba(226, 232, 240, 0.75);
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --shadow-card: 0 10px 28px -10px rgba(15, 23, 42, 0.12);
+      --shadow-lamp-on: 0 0 48px -8px rgba(245, 158, 11, 0.35), 0 16px 32px -10px rgba(245, 158, 11, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Ambient Glow Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .ambient-orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(90px);
+      opacity: 0.45;
+      transition: background 0.5s ease, opacity 0.5s ease;
+    }
+    .ambient-orb-1 {
+      width: 420px;
+      height: 420px;
+      top: -140px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.35), transparent 70%);
+    }
+    body.lamp-on .ambient-orb-1 {
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.38), transparent 70%);
+      opacity: 0.65;
+    }
+    .ambient-orb-2 {
+      width: 340px;
+      height: 340px;
+      bottom: -100px;
+      right: -80px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.18), transparent 70%);
+    }
+
+    /* =========================================================
+       LAYOUT UTAMA
+       ========================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 14px 14px calc(var(--nav-height) + 26px + env(safe-area-inset-bottom));
+    }
+
+    /* Top Status Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg-elev);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      flex-shrink: 0;
+      transition: all 0.35s ease;
+    }
+    body.lamp-on .brand-icon {
+      background: var(--amber-soft);
+      color: var(--amber-bright);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      margin: 0;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--red);
+      flex-shrink: 0;
+    }
+    .conn-pill.connecting .conn-dot { background: var(--amber-bright); animation: pulse 1.1s infinite; }
+    .conn-pill.ble, .conn-pill.serial {
+      color: var(--green);
+      border-color: rgba(16, 185, 129, 0.35);
+      background: var(--green-soft);
+    }
+    .conn-pill.ble .conn-dot, .conn-pill.serial .conn-dot { background: var(--green); }
+    .conn-pill.sim {
+      color: var(--amber-bright);
+      border-color: rgba(245, 158, 11, 0.4);
+      background: var(--amber-soft);
+    }
+    .conn-pill.sim .conn-dot { background: var(--amber-bright); animation: pulse 1.8s infinite; }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    @media (min-width: 720px) {
+      .topbar-actions { width: auto; }
+    }
+
+    /* Desktop Top Tabs */
+    .nav-tabs {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      background: var(--bg-elev);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-family: inherit;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 8px 4px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .nav-btn svg { width: 20px; height: 20px; }
+    .nav-btn:hover { background: var(--bg-hover); color: var(--text); }
+    .nav-btn.active {
+      color: var(--amber-bright);
+      background: var(--amber-soft);
+    }
+    html[data-theme="light"] .nav-btn.active {
+      color: #b45309;
+    }
+
+    @media (min-width: 820px) {
+      .app-shell {
+        padding: 20px 20px 44px;
+      }
+      .nav-tabs {
+        position: static;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        margin-bottom: 18px;
+      }
+      .nav-btn {
+        flex: 1;
+        flex-direction: row;
+        font-size: 0.84rem;
+        padding: 10px 14px;
+        gap: 8px;
+      }
+      .nav-btn svg { width: 17px; height: 17px; }
+    }
+
+    /* =========================================================
+       KARTU, GRID, TOMBOL, INPUT
+       ========================================================= */
+    .tab-panel { display: none; animation: fadeIn 0.22s ease; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 780px) {
+      .grid-2 { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+      .grid-2-equal { grid-template-columns: 1fr 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .card + .card { margin-top: 14px; }
+    .grid-2 > .card + .card { margin-top: 0; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-sub {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { padding: 7px 11px; font-size: 0.76rem; border-radius: 10px; }
+    .btn-lg { padding: 14px 16px; font-size: 0.95rem; border-radius: 15px; }
+    .btn-block { width: 100%; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      border-color: transparent;
+      color: #082f49;
+      font-weight: 700;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); background: linear-gradient(135deg, #38bdf8, #0284c7); }
+
+    .btn-on {
+      background: linear-gradient(135deg, #34d399, #059669);
+      border-color: transparent;
+      color: #022c22;
+      font-weight: 800;
+      box-shadow: 0 8px 22px -6px rgba(16, 185, 129, 0.45);
+    }
+    .btn-on:hover:not(:disabled) { filter: brightness(1.06); background: linear-gradient(135deg, #34d399, #059669); }
+
+    .btn-off {
+      background: linear-gradient(135deg, #f87171, #dc2626);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 8px 22px -6px rgba(239, 68, 68, 0.4);
+    }
+    .btn-off:hover:not(:disabled) { filter: brightness(1.06); background: linear-gradient(135deg, #f87171, #dc2626); }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      border-color: transparent;
+      color: #1c1917;
+      font-weight: 700;
+    }
+    .btn-amber:hover:not(:disabled) { filter: brightness(1.06); background: linear-gradient(135deg, #fbbf24, #d97706); }
+
+    .btn-danger-outline {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      background: var(--red-soft);
+    }
+    html[data-theme="light"] .btn-danger-outline { color: #b91c1c; }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    input[type="text"], input[type="number"], input[type="time"], select, textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--sky);
+    }
+    .mono { font-family: var(--font-mono); }
+
+    label.field-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .field { margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
+
+    /* Toggle Switch */
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .switch input { display: none; }
+    .switch-track {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #fff;
+      transition: transform 0.2s ease;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+    .switch input:checked + .switch-track { background: var(--amber); }
+    .switch input:checked + .switch-track .switch-thumb { transform: translateX(18px); }
+
+    /* Badges & Notices */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+    }
+    .badge-amber { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.4); color: var(--amber-bright); }
+    html[data-theme="light"] .badge-amber { color: #b45309; }
+    .badge-green { background: var(--green-soft); border-color: rgba(16, 185, 129, 0.38); color: var(--green); }
+    .badge-red { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.38); color: var(--red); }
+    .badge-sky { background: var(--sky-soft); border-color: rgba(56, 189, 248, 0.38); color: var(--sky); }
+
+    .notice {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .notice-amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+    }
+    html[data-theme="light"] .notice-amber { color: #92400e; }
+    .notice-sky {
+      background: var(--sky-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+    html[data-theme="light"] .notice-sky { color: #075985; }
+    .notice-red {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.38);
+      color: #fecaca;
+    }
+    html[data-theme="light"] .notice-red { color: #991b1b; }
+
+    /* =========================================================
+       TAB 1: KONTROL UTAMA
+       ========================================================= */
+    .hero-card {
+      text-align: center;
+      padding: 24px 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    body.lamp-on .hero-card {
+      border-color: rgba(251, 191, 36, 0.42);
+      box-shadow: var(--shadow-lamp-on);
+    }
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .lamp-title-display {
+      margin: 4px 0 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .lamp-loc-display {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .bulb-button {
+      margin: 14px auto 10px;
+      width: 176px;
+      height: 176px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: radial-gradient(circle, rgba(148, 163, 184, 0.08) 0%, transparent 72%);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.35s ease;
+    }
+    .bulb-button:hover { transform: scale(1.03); }
+    .bulb-button:active { transform: scale(0.96); }
+    body.lamp-on .bulb-button {
+      border-color: rgba(251, 191, 36, 0.45);
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.3) 0%, rgba(245, 158, 11, 0.09) 48%, transparent 72%);
+    }
+    .bulb-svg {
+      width: 118px;
+      height: 118px;
+      transition: filter 0.35s ease, transform 0.35s ease;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+    }
+    body.lamp-on .bulb-svg {
+      filter: drop-shadow(0 0 24px rgba(251, 191, 36, 0.8)) drop-shadow(0 0 50px rgba(245, 158, 11, 0.4));
+    }
+    .bulb-rays {
+      opacity: 0;
+      transform-origin: 32px 30px;
+      transition: opacity 0.35s ease;
+    }
+    body.lamp-on .bulb-rays {
+      opacity: 1;
+      animation: rayPulse 2.8s ease-in-out infinite;
+    }
+
+    .status-big {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      transition: all 0.3s ease;
+    }
+    body.lamp-on .status-big {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.5);
+      color: var(--amber-bright);
+    }
+    html[data-theme="light"] body.lamp-on .status-big { color: #b45309; }
+
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (min-width: 560px) {
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .stat-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .stat-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 520px) {
+      .preset-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* =========================================================
+       TAB 2: TIMER & JADWAL
+       ========================================================= */
+    .timer-display {
+      text-align: center;
+      padding: 14px 10px;
+    }
+    .timer-ring-wrap {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      margin: 0 auto 14px;
+    }
+    .timer-ring-wrap svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .timer-ring-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .timer-clock {
+      font-family: var(--font-mono);
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .timer-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .days-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .day-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .day-chip.active {
+      background: var(--sky-soft);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--sky);
+    }
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+    .list-item-main { min-width: 0; flex: 1; }
+    .list-item-title { font-size: 0.86rem; font-weight: 700; }
+    .list-item-sub { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* =========================================================
+       TAB 3: TERMINAL & LOG
+       ========================================================= */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-btn {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(99, 102, 241, 0.5);
+      color: var(--text);
+    }
+    .terminal-box {
+      height: 300px;
+      overflow-y: auto;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: #060a14;
+      border: 1px solid #1e293b;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.55;
+    }
+    .log-row {
+      display: flex;
+      gap: 8px;
+      padding: 2px 0;
+      word-break: break-word;
+    }
+    .log-ts { color: #475569; flex-shrink: 0; }
+    .log-tag { font-weight: 700; flex-shrink: 0; width: 42px; }
+    .log-TX .log-tag { color: #fbbf24; }
+    .log-RX .log-tag { color: #34d399; }
+    .log-INFO .log-tag { color: #94a3b8; }
+    .log-ERR .log-tag { color: #f87171; }
+    .log-msg { color: #e2e8f0; }
+
+    .cmd-bar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .quick-cmds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    /* =========================================================
+       TAB 4: BLUETOOTH & DIAGNOSTIK
+       ========================================================= */
+    .mode-card {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      margin-bottom: 12px;
+    }
+    .mode-card:last-child { margin-bottom: 0; }
+    .gatt-service {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: var(--bg-input);
+      margin-bottom: 8px;
+    }
+    .gatt-char {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      font-size: 0.72rem;
+    }
+    html[data-theme="light"] .gatt-char { background: #eef2f7; }
+    .diag-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 520px) {
+      .diag-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .diag-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    /* =========================================================
+       TAB 5: PENGATURAN & PANDUAN
+       ========================================================= */
+    .wiring-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+    .wiring-table th, .wiring-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .wiring-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* =========================================================
+       TOAST & MODAL IN-APP (TANPA ALERT / CONFIRM)
+       ========================================================= */
+    .toast-wrap {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      left: 14px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    @media (min-width: 640px) {
+      .toast-wrap { left: auto; width: 360px; align-items: flex-end; }
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 11px 15px;
+      border-radius: 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+      animation: slideDown 0.2s ease;
+      max-width: 100%;
+    }
+    .toast.success { border-color: rgba(16, 185, 129, 0.55); background: #064e3b; color: #d1fae5; }
+    .toast.error { border-color: rgba(239, 68, 68, 0.55); background: #450a0a; color: #fee2e2; }
+    .toast.warn { border-color: rgba(245, 158, 11, 0.55); background: #451a03; color: #fef3c7; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    @keyframes rayPulse {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hidden { display: none !important; }
+    .muted { color: var(--text-muted); }
+    .small { font-size: 0.76rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Aura latar belakang dinamis -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb ambient-orb-1"></div>
+    <div class="ambient-orb ambient-orb-2"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <!-- Modal Konfirmasi In-App -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="modalTitle" style="margin:0 0 8px; font-size:1.02rem;">Konfirmasi</h3>
+      <p id="modalMessage" class="muted small" style="margin:0 0 18px; line-height:1.55;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button id="modalCancel" class="btn btn-sm" type="button">Batal</button>
+        <button id="modalOk" class="btn btn-sm btn-danger-outline" type="button">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+
+    <!-- =====================================================
+         STATUS BAR ATAS
+         ===================================================== -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+            <path d="M9 18h6"/><path d="M10 22h4"/>
+          </svg>
+        </div>
+        <div style="min-width:0;">
+          <h1 class="brand-title">Panel Lampu Teras Pintar</h1>
+          <p class="brand-sub">
+            <span id="connPill" class="conn-pill">
+              <span class="conn-dot"></span>
+              <span id="connText">Terputus</span>
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="switch" title="Coba semua fitur tanpa menyambungkan alat">
+          <input type="checkbox" id="simToggleTop" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span>Simulasi</span>
+        </label>
+
+        <button id="btnQuickConnect" class="btn btn-primary btn-sm" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+          <span id="btnQuickConnectText">Hubungkan</span>
+        </button>
+
+        <button id="btnThemeToggle" class="btn icon-btn" type="button" title="Ganti Tema Gelap / Terang" aria-label="Ganti Tema">
+          <svg id="themeIconSun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="themeIconMoon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Banner Cepat Preview / Non-HTTPS -->
+    <div id="topNotice" class="notice notice-amber hidden">
+      <div style="flex:1;">
+        <div id="topNoticeText"></div>
+        <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btnTrySim" class="btn btn-amber btn-sm" type="button">Coba Mode Simulasi</button>
+          <button id="btnDismissNotice" class="btn btn-sm" type="button">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         NAVIGASI 5 TAB (BAWAH DI HP, ATAS DI DESKTOP)
+         ===================================================== -->
+    <nav class="nav-tabs" aria-label="Navigasi Utama">
+      <button class="nav-btn active" data-tab="kontrol" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        <span>Kontrol</span>
+      </button>
+      <button class="nav-btn" data-tab="timer" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6m20 0-3-3M9 2h6"/></svg>
+        <span>Timer</span>
+      </button>
+      <button class="nav-btn" data-tab="terminal" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        <span>Terminal</span>
+      </button>
+      <button class="nav-btn" data-tab="bluetooth" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
+        <span>Bluetooth</span>
+      </button>
+      <button class="nav-btn" data-tab="pengaturan" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Pengaturan</span>
+      </button>
+    </nav>
+
+    <!-- =====================================================
+         TAB 1: KONTROL (DASHBOARD UTAMA)
+         ===================================================== -->
+    <section id="tab-kontrol" class="tab-panel active">
+      <div class="grid-2">
+        <!-- Kartu Utama Bohlam -->
+        <div class="card hero-card">
+          <div class="hero-meta">
+            <span id="loadModeBadge" class="badge badge-sky">LED Tes D4 (Active-HIGH)</span>
+            <span id="deviceNameBadge" class="badge">Belum terhubung</span>
+          </div>
+
+          <h2 id="lampNameDisplay" class="lamp-title-display">Lampu Teras</h2>
+          <p id="lampLocDisplay" class="lamp-loc-display">Arduino Nano • BT 38400 baud / USB 9600</p>
+
+          <!-- Bohlam Interaktif SVG -->
+          <button id="bulbToggleBtn" class="bulb-button" type="button" aria-label="Toggle Lampu Teras">
+            <svg class="bulb-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g class="bulb-rays" stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round">
+                <line x1="32" y1="3" x2="32" y2="8.5" />
+                <line x1="12" y1="11" x2="15.8" y2="14.8" />
+                <line x1="52" y1="11" x2="48.2" y2="14.8" />
+                <line x1="5" y1="29" x2="10.5" y2="29" />
+                <line x1="59" y1="29" x2="53.5" y2="29" />
+                <line x1="12" y1="45" x2="16" y2="41.5" />
+                <line x1="52" y1="45" x2="48" y2="41.5" />
+              </g>
+              <path id="bulbGlass" d="M32 13C22.6 13 15 20.6 15 30c0 6.2 3.3 11.6 8.3 14.6 1.1.6 1.7 1.8 1.7 3V49h14v-1.4c0-1.2.6-2.4 1.7-3 5-3 8.3-8.4 8.3-14.6 0-9.4-7.6-17-17-17Z" fill="#1e293b" stroke="#64748b" stroke-width="2.5" stroke-linejoin="round"/>
+              <path id="bulbFilament" d="M26.5 36.5 29.3 30.5 32 34l2.7-3.5 2.8 6" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <line id="bulbStem" x1="32" y1="34" x2="32" y2="48.5" stroke="#475569" stroke-width="2"/>
+              <rect x="25" y="49" width="14" height="4.2" rx="1.6" fill="#475569"/>
+              <rect x="26.5" y="54" width="11" height="3.6" rx="1.5" fill="#334155"/>
+              <path d="M29 59h6" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <div class="status-big" id="lampStatusBadge">
+            <span id="lampStatusText">PADAM</span>
+          </div>
+          <p class="small muted" style="margin:8px 0 0;">Ketuk gambar bohlam atau tombol di bawah untuk mengontrol</p>
+
+          <div class="ctrl-grid">
+            <button id="btnOn" class="btn btn-on btn-lg" type="button">NYALAKAN (<span id="lblCmdOn">1</span>)</button>
+            <button id="btnOff" class="btn btn-off btn-lg" type="button">MATIKAN (<span id="lblCmdOff">0</span>)</button>
+          </div>
+          <button id="btnStatus" class="btn btn-block" style="margin-top:10px;" type="button">
+            CEK STATUS (<span id="lblCmdStatus">?</span>)
+          </button>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">Timer Aktif</div>
+              <div class="stat-val mono" id="statTimer">Tidak ada</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Lama Nyala</div>
+              <div class="stat-val mono" id="statUptime">00:00:00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Toggle Hari Ini</div>
+              <div class="stat-val" id="statToggles">0×</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Koneksi Terakhir</div>
+              <div class="stat-val" id="statLastConn">Belum ada</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Preset Cepat & Mini Aktivitas -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Preset Aksi & Timer Cepat</h3>
+                <p class="card-sub">Jalankan lampu dengan hitung mundur 1-klik</p>
+              </div>
+            </div>
+            <div class="preset-grid">
+              <button class="btn btn-sm preset-btn" data-action="on" data-sec="300" type="button">Nyalakan 5 Menit</button>
+              <button class="btn btn-sm preset-btn" data-action="on" data-sec="900" type="button">Nyalakan 15 Menit</button>
+              <button class="btn btn-sm preset-btn" data-action="on" data-sec="1800" type="button">Nyalakan 30 Menit</button>
+              <button class="btn btn-sm preset-btn" data-action="on" data-sec="3600" type="button">Nyalakan 1 Jam</button>
+              <button class="btn btn-sm preset-btn" data-action="off" data-sec="600" type="button" style="grid-column: span 2;">Matikan Setelah 10 Menit</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Aktivitas Terbaru</h3>
+                <p class="card-sub">5 aksi terakhir yang tercatat di browser</p>
+              </div>
+              <button class="btn btn-sm" type="button" data-goto="timer">Lihat Semua</button>
+            </div>
+            <div id="miniActivityList" class="list-stack">
+              <p class="small muted" style="margin:0;">Belum ada aktivitas hari ini.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 2: TIMER & JADWAL
+         ===================================================== -->
+    <section id="tab-timer" class="tab-panel">
+      <div class="grid-2 grid-2-equal">
+        <!-- Timer Hitung Mundur Kustom -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Timer Hitung Mundur Kustom</h3>
+              <p class="card-sub">Otomatis kirim perintah saat waktu habis</p>
+            </div>
+          </div>
+
+          <div class="timer-display">
+            <div class="timer-ring-wrap">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" stroke="var(--border-strong)" stroke-width="8" fill="none"/>
+                <circle id="timerProgressRing" cx="60" cy="60" r="52" stroke="var(--amber-bright)" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0"/>
+              </svg>
+              <div class="timer-ring-text">
+                <span id="timerClockDisplay" class="timer-clock">00:00:00</span>
+                <span id="timerActionLabel" class="small muted">Siap</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="timerActionSelect">Aksi saat waktu habis</label>
+            <select id="timerActionSelect">
+              <option value="off">Matikan Lampu (0)</option>
+              <option value="on">Nyalakan Lampu (1)</option>
+            </select>
+          </div>
+
+          <div class="timer-inputs">
+            <div>
+              <label class="field-label" for="timerH">Jam</label>
+              <input id="timerH" type="number" min="0" max="23" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="timerM">Menit</label>
+              <input id="timerM" type="number" min="0" max="59" value="10" />
+            </div>
+            <div>
+              <label class="field-label" for="timerS">Detik</label>
+              <input id="timerS" type="number" min="0" max="59" value="0" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button id="btnStartTimer" class="btn btn-amber" type="button">Mulai Timer</button>
+            <button id="btnCancelTimer" class="btn btn-danger-outline" type="button" disabled>Batalkan</button>
+          </div>
+        </div>
+
+        <!-- Jadwal Otomatis Harian -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Jadwal Otomatis Harian</h3>
+              <p class="card-sub">Tersimpan di browser (localStorage)</p>
+            </div>
+          </div>
+
+          <div class="notice notice-sky" style="font-size:0.74rem; padding:10px 12px;">
+            <span>Jadwal otomatis di browser hanya berjalan selama <strong>tab halaman web ini tetap terbuka</strong> & terhubung ke alat (atau saat Mode Simulasi aktif).</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="schedLabel">Label Jadwal</label>
+            <input id="schedLabel" type="text" placeholder="Contoh: Sore / Maghrib atau Pagi" />
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+            <div>
+              <label class="field-label" for="schedTime">Jam Eksekusi</label>
+              <input id="schedTime" type="time" value="17:45" />
+            </div>
+            <div>
+              <label class="field-label" for="schedAction">Aksi</label>
+              <select id="schedAction">
+                <option value="on">Nyalakan (1)</option>
+                <option value="off">Matikan (0)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">Pilih Hari</label>
+            <div id="schedDays" class="days-picker">
+              <button type="button" class="day-chip active" data-day="1">Sen</button>
+              <button type="button" class="day-chip active" data-day="2">Sel</button>
+              <button type="button" class="day-chip active" data-day="3">Rab</button>
+              <button type="button" class="day-chip active" data-day="4">Kam</button>
+              <button type="button" class="day-chip active" data-day="5">Jum</button>
+              <button type="button" class="day-chip active" data-day="6">Sab</button>
+              <button type="button" class="day-chip active" data-day="0">Min</button>
+            </div>
+          </div>
+          <button id="btnAddSchedule" class="btn btn-primary btn-block btn-sm" type="button">+ Tambah Jadwal</button>
+
+          <div id="scheduleList" class="list-stack" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+      <!-- Riwayat Aktivitas Lengkap -->
+      <div class="card" style="margin-top:14px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Riwayat Aktivitas Lengkap</h3>
+            <p class="card-sub">Catatan tombol, timer, jadwal, dan terminal</p>
+          </div>
+          <button id="btnClearHistory" class="btn btn-sm" type="button">Hapus Riwayat</button>
+        </div>
+        <div id="fullActivityList" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 3: TERMINAL & LOG
+         ===================================================== -->
+    <section id="tab-terminal" class="tab-panel">
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;">
+          <div>
+            <h3 class="card-title">Konsol Serial RX / TX</h3>
+            <p class="card-sub">Pantau semua data keluar dan balasan Arduino</p>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <label class="switch" style="margin-right:4px;">
+              <input type="checkbox" id="autoScrollToggle" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>Auto-scroll</span>
+            </label>
+            <button id="btnCopyLog" class="btn btn-sm" type="button">Salin Log</button>
+            <button id="btnExportLog" class="btn btn-sm" type="button">Ekspor .txt</button>
+            <button id="btnClearLog" class="btn btn-sm btn-danger-outline" type="button">Bersihkan</button>
+          </div>
+        </div>
+
+        <div class="filter-pills" style="margin-bottom:10px;">
+          <button class="pill-btn active" data-filter="ALL" type="button">Semua</button>
+          <button class="pill-btn" data-filter="TX" type="button">TX</button>
+          <button class="pill-btn" data-filter="RX" type="button">RX</button>
+          <button class="pill-btn" data-filter="ERR" type="button">Error</button>
+          <button class="pill-btn" data-filter="INFO" type="button">Info</button>
+        </div>
+
+        <div id="terminalBox" class="terminal-box" aria-live="polite"></div>
+
+        <div class="cmd-bar">
+          <input id="manualCmdInput" class="mono" type="text" placeholder="Ketik perintah manual (mis. 1, 0, ?, AT)..." />
+          <button id="btnSendManual" class="btn btn-primary" type="button">Kirim</button>
+        </div>
+
+        <div class="quick-cmds">
+          <span class="small muted">Pintas:</span>
+          <button class="btn btn-sm mono quick-cmd" data-cmd="1" type="button">1</button>
+          <button class="btn btn-sm mono quick-cmd" data-cmd="0" type="button">0</button>
+          <button class="btn btn-sm mono quick-cmd" data-cmd="?" type="button">?</button>
+          <button class="btn btn-sm mono quick-cmd" data-cmd="s" type="button">s</button>
+          <button class="btn btn-sm mono quick-cmd" data-cmd="AT" type="button">AT</button>
+          <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
+            <span class="small muted">Akhiran:</span>
+            <select id="lineEndingSelect" style="width:auto; padding:5px 8px; font-size:0.75rem;">
+              <option value="crlf">\r\n</option>
+              <option value="lf">\n</option>
+              <option value="cr">\r</option>
+              <option value="none">Tanpa</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 4: BLUETOOTH & DIAGNOSTIK
+         ===================================================== -->
+    <section id="tab-bluetooth" class="tab-panel">
+      <div class="grid-2 grid-2-equal">
+        <!-- 3 Pilihan Metode Koneksi -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Metode Koneksi</h3>
+              <p class="card-sub">Pilih jalur yang paling cocok dengan perangkatmu</p>
+            </div>
+          </div>
+
+          <!-- A. Web Bluetooth (BLE) -->
+          <div class="mode-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong>1. Web Bluetooth (BLE)</strong>
+              <span class="badge badge-sky">Nirkabel</span>
+            </div>
+
+            <div class="notice notice-amber" style="font-size:0.74rem; padding:9px 11px; margin-bottom:10px;">
+              <span>Web Bluetooth Chrome <strong>HANYA mendukung BLE</strong>, bukan Bluetooth Classic (SPP). Jika saat alat dimatikan label <em>"Perangkat tidak dikenal"</em> tetap muncul, sinyal itu berasal dari TV/headset lain di sekitar.</span>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="bleFilterMode">Filter Pemindaian Cerdas</label>
+              <select id="bleFilterMode">
+                <option value="smart">Filter Perangkat Modul (Rapi — sembunyikan perangkat asing)</option>
+                <option value="all">Tampilkan Semua Perangkat BLE (acceptAllDevices)</option>
+              </select>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button id="btnConnectBle" class="btn btn-primary btn-sm" type="button">Hubungkan BLE</button>
+              <button id="btnDisconnectAny" class="btn btn-danger-outline btn-sm hidden" type="button">Putuskan</button>
+            </div>
+          </div>
+
+          <!-- B. Web Serial (USB / OTG) -->
+          <div class="mode-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong>2. Web Serial (USB / OTG)</strong>
+              <span class="badge badge-green">Paling Stabil</span>
+            </div>
+            <p class="small muted" style="margin:0 0 10px;">Alternatif andal untuk Arduino Nano jika modul Bluetooth ternyata Bluetooth Classic murni.</p>
+            <div style="display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end;">
+              <div>
+                <label class="field-label" for="serialBaudSelect">Baud Rate Serial</label>
+                <select id="serialBaudSelect">
+                  <option value="9600" selected>9600 (Default USB Arduino Nano)</option>
+                  <option value="38400">38400 (Modul BT Shopee)</option>
+                  <option value="19200">19200</option>
+                  <option value="57600">57600</option>
+                  <option value="115200">115200</option>
+                </select>
+              </div>
+              <button id="btnConnectSerial" class="btn btn-sm" style="height:40px;" type="button">Hubungkan USB</button>
+            </div>
+          </div>
+
+          <!-- C. Mode Simulasi -->
+          <div class="mode-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong>3. Mode Simulasi</strong>
+                <p class="small muted" style="margin:2px 0 0;">Arduino virtual (`LED: ON` / `LED: OFF` ~120 ms)</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="simToggleTab" />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preset UUID + Input Kustom + Inspektor GATT -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Preset & UUID Kustom BLE</h3>
+                <p class="card-sub">Klik preset populer atau isi manual dari nRF Connect</p>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+              <button class="btn btn-sm uuid-preset" data-svc="0000ffe0-0000-1000-8000-00805f9b34fb" data-chr="0000ffe1-0000-1000-8000-00805f9b34fb" type="button">HM-10 / AT-09 (FFE0)</button>
+              <button class="btn btn-sm uuid-preset" data-svc="0000fff0-0000-1000-8000-00805f9b34fb" data-chr="0000fff2-0000-1000-8000-00805f9b34fb" type="button">JDY-23 (FFF0)</button>
+              <button class="btn btn-sm uuid-preset" data-svc="6e400001-b5a3-f393-e0a9-e50e24dcca9e" data-chr="6e400002-b5a3-f393-e0a9-e50e24dcca9e" type="button">Nordic UART</button>
+              <button class="btn btn-sm uuid-preset" data-svc="49535343-fe7d-4ae5-8fa9-9fafd205e455" data-chr="49535343-8841-43f4-a8d4-ecbe34729bb3" type="button">ISSC / Microchip</button>
+              <button class="btn btn-sm uuid-preset" data-svc="0000ae00-0000-1000-8000-00805f9b34fb" data-chr="0000ae01-0000-1000-8000-00805f9b34fb" type="button">AE00 Clone</button>
+            </div>
+            <div class="field">
+              <label class="field-label" for="customSvcUuid">Service UUID Kustom</label>
+              <input id="customSvcUuid" class="mono" type="text" placeholder="Contoh: 0000ffe0-0000-1000-8000-00805f9b34fb atau ffe0" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="customChrUuid">Characteristic UUID Kustom (Opsional)</label>
+              <input id="customChrUuid" class="mono" type="text" placeholder="Contoh: 0000ffe1-0000-1000-8000-00805f9b34fb atau ffe1" />
+            </div>
+            <button id="btnSaveUuid" class="btn btn-sm btn-primary" type="button">Simpan UUID</button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Inspektor GATT (Mini nRF Connect)</h3>
+                <p class="card-sub">Lihat semua Service & Characteristic saat BLE terhubung</p>
+              </div>
+              <button id="btnScanGatt" class="btn btn-sm" type="button" disabled>Pindai GATT</button>
+            </div>
+            <div id="gattResults" class="small muted">Hubungkan perangkat BLE terlebih dahulu, lalu tekan <strong>Pindai GATT</strong>.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Diagnostik Browser & Perangkat -->
+      <div class="card" style="margin-top:14px;">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Cek Kemampuan Browser & Perangkat</h3>
+            <p class="card-sub">Deteksi otomatis HTTPS, Web Bluetooth, dan Web Serial</p>
+          </div>
+          <button id="btnRefreshDiag" class="btn btn-sm" type="button">Periksa Ulang</button>
+        </div>
+        <div id="diagGrid" class="diag-grid"></div>
+        <div id="diagTips" class="notice notice-sky hidden" style="margin-top:12px; margin-bottom:0;"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         TAB 5: PENGATURAN & PANDUAN
+         ===================================================== -->
+    <section id="tab-pengaturan" class="tab-panel">
+      <div class="grid-2 grid-2-equal">
+        <!-- Pengaturan Kustomisasi -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Pengaturan Kustomisasi</h3>
+              <p class="card-sub">Semua perubahan tersimpan otomatis di browser</p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="setLampName">Nama Lampu</label>
+            <input id="setLampName" type="text" value="Lampu Teras" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="setLampLoc">Subjudul / Lokasi</label>
+            <input id="setLampLoc" type="text" value="Arduino Nano • BT 38400 baud / USB 9600" />
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;">
+            <div>
+              <label class="field-label" for="setCmdOn">Cmd ON</label>
+              <input id="setCmdOn" class="mono" type="text" value="1" />
+            </div>
+            <div>
+              <label class="field-label" for="setCmdOff">Cmd OFF</label>
+              <input id="setCmdOff" class="mono" type="text" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="setCmdStatus">Cmd Status</label>
+              <input id="setCmdStatus" class="mono" type="text" value="?" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="setLoadMode">Mode Tampilan Beban</label>
+            <select id="setLoadMode">
+              <option value="led">LED Tes (D4 — Active-HIGH)</option>
+              <option value="relay">Relay 5V Lampu Teras (Active-LOW)</option>
+            </select>
+            <p class="small muted" style="margin:6px 0 0;">Website tetap mengirim perintah <strong>1 / 0</strong>. Perubahan logika HIGH/LOW dilakukan di kode Arduino.</p>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px; margin:14px 0;">
+            <label class="switch">
+              <input type="checkbox" id="setAutoCheck" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>Auto-cek status (?) saat baru tersambung</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="setHaptic" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>Getaran halus (Haptic) saat menekan tombol</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="setSound" checked />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span>Bunyi klik lembut (Web Audio)</span>
+            </label>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button id="btnSaveSettings" class="btn btn-primary btn-sm" type="button">Simpan Pengaturan</button>
+            <button id="btnResetSettings" class="btn btn-danger-outline btn-sm" type="button">Reset Default</button>
+          </div>
+        </div>
+
+        <!-- Panduan Wiring & Keamanan 220V -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Ringkasan Wiring Arduino Nano</h3>
+                <p class="card-sub">Konfigurasi proyek aktif: <span class="mono">btSerial.begin(38400)</span></p>
+              </div>
+            </div>
+            <table class="wiring-table">
+              <thead>
+                <tr><th>Pin Nano</th><th>Sambungan</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="mono">D2 (RX)</td><td>Langsung ke <strong>TXD</strong> modul Bluetooth</td></tr>
+                <tr><td class="mono">D3 (TX)</td><td>Pembagi tegangan <strong>3× 10 kΩ</strong> → <strong>RXD</strong> modul BT</td></tr>
+                <tr><td class="mono">D4</td><td>LED tes (+ resistor) atau pin <strong>IN</strong> relay 5V optocoupler</td></tr>
+                <tr><td class="mono">USB Serial</td><td><span class="mono">Serial.begin(9600);</span> (Monitor / Web Serial)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Pindah ke Relay Lampu Teras 220V AC</h3>
+              </div>
+            </div>
+            <p class="small muted" style="margin:0 0 8px;">
+              Kebanyakan modul <strong>Relay 1 Channel 5V optocoupler</strong> bersifat <strong>Active-LOW</strong> (<span class="mono">LOW</span> = lampu ON, <span class="mono">HIGH</span> = lampu OFF). Kamu cukup membalik logika di fungsi <span class="mono">setLed()</span> Arduino — website ini tetap dipakai tanpa perubahan.
+            </p>
+            <p class="small muted" style="margin:0 0 12px;">
+              Untuk keandalan harian, pasang saklar manual 3 posisi <strong>AUTO – OFF – MANUAL</strong> agar lampu tetap bisa dinyalakan langsung dari panel bila HP tidak ada.
+            </p>
+            <div class="notice notice-red" style="margin-bottom:0; font-size:0.75rem;">
+              <span><strong>Peringatan Keamanan 220V AC:</strong> Putuskan listrik PLN dari MCB sebelum merakit jalur relay, gunakan <strong>fuse 1A</strong>, kabel sesuai standar, dan simpan seluruh rangkaian di dalam <strong>box panel berisolasi</strong>.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================
+      // KONSTANTA & PRESET DEFAULT
+      // =========================================================
+      const STORAGE_KEYS = {
+        settings: 'lampu_teras_settings_v1',
+        schedules: 'lampu_teras_schedules_v1',
+        history: 'lampu_teras_history_v1',
+        stats: 'lampu_teras_stats_v1',
+      };
+
+      const COMMON_BLE_SERVICES = [
+        '0000ffe0-0000-1000-8000-00805f9b34fb',
+        '0000fff0-0000-1000-8000-00805f9b34fb',
+        '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+        '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+        '0000ae00-0000-1000-8000-00805f9b34fb',
+        '0000ff00-0000-1000-8000-00805f9b34fb',
+      ];
+
+      const SMART_NAME_PREFIXES = [
+        'HC', 'HM', 'BT', 'JDY', 'MLT', 'AT-', 'CC41', 'DX-', 'BLE', 'UART', 'Arduino', 'Lampu', 'ESP',
+      ];
+
+      const DEFAULT_SETTINGS = {
+        theme: 'dark',
+        lampName: 'Lampu Teras',
+        lampLoc: 'Arduino Nano • BT 38400 baud / USB 9600',
+        cmdOn: '1',
+        cmdOff: '0',
+        cmdStatus: '?',
+        loadMode: 'led',
+        autoCheck: true,
+        haptic: true,
+        sound: true,
+        lineEnding: 'crlf',
+        bleFilterMode: 'smart',
+        customSvcUuid: '',
+        customChrUuid: '',
+        serialBaud: 9600,
+      };
+
+      // =========================================================
+      // STATE APLIKASI
+      // =========================================================
+      let settings = loadJson(STORAGE_KEYS.settings, DEFAULT_SETTINGS, true);
+      let schedules = loadJson(STORAGE_KEYS.schedules, []);
+      let history = loadJson(STORAGE_KEYS.history, []);
+      let stats = loadJson(STORAGE_KEYS.stats, { date: todayKey(), toggles: 0, lastConn: 'Belum ada' });
+      if (stats.date !== todayKey()) {
+        stats = { date: todayKey(), toggles: 0, lastConn: stats.lastConn || 'Belum ada' };
+        saveJson(STORAGE_KEYS.stats, stats);
+      }
+
+      let connMode = 'none'; // 'none' | 'ble' | 'serial' | 'sim'
+      let isConnecting = false;
+      let isLampOn = false;
+      let lampOnSince = null;
+
+      // BLE objects
+      let bleDevice = null;
+      let bleServer = null;
+      let bleTxChar = null;
+      let bleRxChar = null;
+
+      // Web Serial objects
+      let serialPort = null;
+      let serialReader = null;
+      let serialReadAbort = false;
+
+      // RX Buffer
+      let rxBuffer = '';
+      let rxFlushTimer = null;
+
+      // Terminal Logs
+      let logs = [];
+      let activeLogFilter = 'ALL';
+
+      // Timer state
+      let timerTotalSec = 0;
+      let timerRemainSec = 0;
+      let timerAction = 'off';
+      let timerInterval = null;
+      const lastScheduleMinute = {};
+
+      // Audio context
+      let audioCtx = null;
+
+      // =========================================================
+      // UTILITAS UMUM
+      // =========================================================
+      function $(id) { return document.getElementById(id); }
+
+      function todayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function nowTime(withMs = false) {
+        const d = new Date();
+        const base = d.toLocaleTimeString('id-ID', { hour12: false });
+        return withMs ? `${base}.${String(d.getMilliseconds()).padStart(3, '0')}` : base;
+      }
+
+      function formatDuration(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const h = String(Math.floor(s / 3600)).padStart(2, '0');
+        const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+        const r = String(s % 60).padStart(2, '0');
+        return `${h}:${m}:${r}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function loadJson(key, fallback, merge = false) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return merge ? { ...fallback } : fallback;
+          const parsed = JSON.parse(raw);
+          return merge ? { ...fallback, ...parsed } : parsed;
+        } catch (_) {
+          return merge ? { ...fallback } : fallback;
+        }
+      }
+
+      function saveJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (_) {}
+      }
+
+      function normalizeUuid(raw) {
+        const v = String(raw || '').trim().toLowerCase();
+        if (!v) return null;
+        const shortM = v.match(/^(?:0x)?([0-9a-f]{4})$/);
+        if (shortM) return `0000${shortM[1]}-0000-1000-8000-00805f9b34fb`;
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v)) return v;
+        return null;
+      }
+
+      function feedbackClick(isOn = true) {
+        if (settings.haptic && navigator.vibrate) {
+          try { navigator.vibrate(18); } catch (_) {}
+        }
+        if (settings.sound) {
+          try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(isOn ? 620 : 420, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.085);
+          } catch (_) {}
+        }
+      }
+
+      function showToast(msg, type = 'info') {
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        $('toastWrap').appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3800);
+      }
+
+      function askConfirm(title, message) {
+        return new Promise((resolve) => {
+          $('modalTitle').textContent = title;
+          $('modalMessage').textContent = message;
+          $('confirmModal').classList.add('open');
+          const done = (res) => {
+            $('confirmModal').classList.remove('open');
+            $('modalOk').onclick = null;
+            $('modalCancel').onclick = null;
+            resolve(res);
+          };
+          $('modalOk').onclick = () => done(true);
+          $('modalCancel').onclick = () => done(false);
+        });
+      }
+
+      // =========================================================
+      // LOG TERMINAL & RIWAYAT AKTIVITAS
+      // =========================================================
+      function addLog(tag, message) {
+        logs.push({ ts: nowTime(true), tag, message: String(message) });
+        if (logs.length > 400) logs.shift();
+        renderLogs();
+      }
+
+      function renderLogs() {
+        const box = $('terminalBox');
+        const filtered = activeLogFilter === 'ALL' ? logs : logs.filter((l) => l.tag === activeLogFilter);
+        if (filtered.length === 0) {
+          box.innerHTML = `<div class="log-row log-INFO"><span class="log-msg" style="color:#64748b;">Tidak ada log untuk filter ini.</span></div>`;
+          return;
+        }
+        box.innerHTML = filtered.map((l) =>
+          `<div class="log-row log-${l.tag}"><span class="log-ts">${l.ts}</span><span class="log-tag">[${l.tag}]</span><span class="log-msg">${escapeHtml(l.message)}</span></div>`
+        ).join('');
+        if ($('autoScrollToggle').checked) box.scrollTop = box.scrollHeight;
+      }
+
+      function addActivity(actionText, source) {
+        history.unshift({ ts: `${todayKey()} ${nowTime(false)}`, action: actionText, source });
+        if (history.length > 50) history = history.slice(0, 50);
+        saveJson(STORAGE_KEYS.history, history);
+        renderActivities();
+      }
+
+      function renderActivities() {
+        const renderItem = (item) =>
+          `<div class="list-item"><div class="list-item-main"><div class="list-item-title">${escapeHtml(item.action)}</div><div class="list-item-sub">${escapeHtml(item.ts)}</div></div><span class="badge">${escapeHtml(item.source)}</span></div>`;
+
+        const mini = $('miniActivityList');
+        const full = $('fullActivityList');
+        if (history.length === 0) {
+          mini.innerHTML = `<p class="small muted" style="margin:0;">Belum ada aktivitas hari ini.</p>`;
+          full.innerHTML = `<p class="small muted" style="margin:0;">Belum ada riwayat aktivitas.</p>`;
+          return;
+        }
+        mini.innerHTML = history.slice(0, 5).map(renderItem).join('');
+        full.innerHTML = history.map(renderItem).join('');
+      }
+
+      // =========================================================
+      // TEMA & PENGATURAN UI
+      // =========================================================
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        $('metaThemeColor').setAttribute('content', theme === 'light' ? '#f1f5f9' : '#0b1120');
+        $('themeIconSun').classList.toggle('hidden', theme === 'light');
+        $('themeIconMoon').classList.toggle('hidden', theme === 'dark');
+      }
+
+      function applySettingsToUI() {
+        applyTheme(settings.theme);
+        $('lampNameDisplay').textContent = settings.lampName;
+        $('lampLocDisplay').textContent = settings.lampLoc;
+        $('lblCmdOn').textContent = settings.cmdOn;
+        $('lblCmdOff').textContent = settings.cmdOff;
+        $('lblCmdStatus').textContent = settings.cmdStatus;
+        $('loadModeBadge').textContent = settings.loadMode === 'relay'
+          ? 'Relay 5V Lampu Teras (Active-LOW)'
+          : 'LED Tes D4 (Active-HIGH)';
+        $('loadModeBadge').className = settings.loadMode === 'relay' ? 'badge badge-amber' : 'badge badge-sky';
+
+        $('setLampName').value = settings.lampName;
+        $('setLampLoc').value = settings.lampLoc;
+        $('setCmdOn').value = settings.cmdOn;
+        $('setCmdOff').value = settings.cmdOff;
+        $('setCmdStatus').value = settings.cmdStatus;
+        $('setLoadMode').value = settings.loadMode;
+        $('setAutoCheck').checked = settings.autoCheck;
+        $('setHaptic').checked = settings.haptic;
+        $('setSound').checked = settings.sound;
+        $('lineEndingSelect').value = settings.lineEnding;
+        $('bleFilterMode').value = settings.bleFilterMode;
+        $('customSvcUuid').value = settings.customSvcUuid;
+        $('customChrUuid').value = settings.customChrUuid;
+        $('serialBaudSelect').value = String(settings.serialBaud);
+        $('statToggles').textContent = `${stats.toggles}×`;
+        $('statLastConn').textContent = stats.lastConn;
+      }
+
+      function updateLampUI(on, countToggle = false) {
+        const changed = isLampOn !== Boolean(on);
+        isLampOn = Boolean(on);
+        document.body.classList.toggle('lamp-on', isLampOn);
+
+        const glass = $('bulbGlass');
+        const filament = $('bulbFilament');
+        const stem = $('bulbStem');
+        if (isLampOn) {
+          glass.setAttribute('fill', '#fef08a');
+          glass.setAttribute('stroke', '#f59e0b');
+          filament.setAttribute('stroke', '#b45309');
+          stem.setAttribute('stroke', '#d97706');
+          $('lampStatusText').textContent = 'MENYALA';
+          if (changed || !lampOnSince) lampOnSince = Date.now();
+        } else {
+          glass.setAttribute('fill', settings.theme === 'light' ? '#e2e8f0' : '#1e293b');
+          glass.setAttribute('stroke', '#64748b');
+          filament.setAttribute('stroke', '#64748b');
+          stem.setAttribute('stroke', '#475569');
+          $('lampStatusText').textContent = 'PADAM';
+          lampOnSince = null;
+          $('statUptime').textContent = '00:00:00';
+        }
+
+        if (changed && countToggle) {
+          stats.toggles += 1;
+          saveJson(STORAGE_KEYS.stats, stats);
+          $('statToggles').textContent = `${stats.toggles}×`;
+        }
+      }
+
+      function updateConnectionUI() {
+        const pill = $('connPill');
+        const text = $('connText');
+        const devBadge = $('deviceNameBadge');
+        const quickBtnText = $('btnQuickConnectText');
+        const simTop = $('simToggleTop');
+        const simTab = $('simToggleTab');
+
+        simTop.checked = connMode === 'sim';
+        simTab.checked = connMode === 'sim';
+
+        pill.className = 'conn-pill';
+        $('btnDisconnectAny').classList.toggle('hidden', connMode !== 'ble' && connMode !== 'serial');
+        $('btnScanGatt').disabled = connMode !== 'ble';
+
+        if (isConnecting) {
+          pill.classList.add('connecting');
+          text.textContent = 'Menghubungkan...';
+          quickBtnText.textContent = 'Menunggu...';
+          return;
+        }
+
+        if (connMode === 'ble') {
+          const name = (bleDevice && bleDevice.name) ? bleDevice.name : 'Perangkat BLE';
+          pill.classList.add('ble');
+          text.textContent = `Terhubung BLE: ${name}`;
+          devBadge.textContent = name;
+          quickBtnText.textContent = 'Putuskan';
+        } else if (connMode === 'serial') {
+          pill.classList.add('serial');
+          text.textContent = 'Terhubung USB Serial';
+          devBadge.textContent = `USB (${settings.serialBaud} baud)`;
+          quickBtnText.textContent = 'Putuskan';
+        } else if (connMode === 'sim') {
+          pill.classList.add('sim');
+          text.textContent = 'Mode Simulasi';
+          devBadge.textContent = 'Arduino Virtual';
+          quickBtnText.textContent = 'Matikan Simulasi';
+        } else {
+          text.textContent = 'Terputus';
+          devBadge.textContent = 'Belum terhubung';
+          quickBtnText.textContent = 'Hubungkan';
+        }
+      }
+
+      // =========================================================
+      // NAVIGASI TAB
+      // =========================================================
+      function switchTab(tabId) {
+        document.querySelectorAll('.nav-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tab === tabId);
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.id === `tab-${tabId}`);
+        });
+      }
+
+      // =========================================================
+      // RX BUFFER & PARSING BALASAN ARDUINO
+      // =========================================================
+      function feedRxChunk(chunk) {
+        rxBuffer += chunk;
+        clearTimeout(rxFlushTimer);
+
+        if (rxBuffer.includes('\n') || rxBuffer.includes('\r')) {
+          const lines = rxBuffer.split(/[\r\n]+/);
+          rxBuffer = lines.pop() || '';
+          lines.forEach(handleRxLine);
+        } else if (rxBuffer.length > 80) {
+          handleRxLine(rxBuffer);
+          rxBuffer = '';
+        }
+
+        if (rxBuffer.length > 0) {
+          rxFlushTimer = setTimeout(() => {
+            if (rxBuffer.trim()) handleRxLine(rxBuffer);
+            rxBuffer = '';
+          }, 140);
+        }
+      }
+
+      function handleRxLine(raw) {
+        const line = String(raw || '').trim();
+        if (!line) return;
+        addLog('RX', line);
+        const upper = line.toUpperCase();
+        if (upper.includes('LED: ON') || upper.includes('STATUS LED: ON') || upper === 'ON') {
+          updateLampUI(true, true);
+        } else if (upper.includes('LED: OFF') || upper.includes('STATUS LED: OFF') || upper === 'OFF') {
+          updateLampUI(false, true);
+        }
+      }
+
+      // =========================================================
+      // PENGIRIMAN PERINTAH (BLE / USB SERIAL / SIMULASI)
+      // =========================================================
+      function getLineEndingStr() {
+        switch (settings.lineEnding) {
+          case 'crlf': return '\r\n';
+          case 'lf': return '\n';
+          case 'cr': return '\r';
+          default: return '';
+        }
+      }
+
+      async function sendCommand(rawCmd, source = 'Tombol') {
+        const cmd = String(rawCmd);
+        const payload = cmd + getLineEndingStr();
+
+        if (connMode === 'sim') {
+          addLog('TX', cmd);
+          setTimeout(() => {
+            if (cmd === settings.cmdOn || cmd === '1') {
+              handleRxLine('LED: ON');
+              addActivity(`Nyalakan (${cmd})`, source);
+            } else if (cmd === settings.cmdOff || cmd === '0') {
+              handleRxLine('LED: OFF');
+              addActivity(`Matikan (${cmd})`, source);
+            } else if (cmd === settings.cmdStatus || cmd === '?' || cmd.toLowerCase() === 's') {
+              handleRxLine(isLampOn ? 'Status LED: ON' : 'Status LED: OFF');
+              addActivity(`Cek Status (${cmd})`, source);
+            } else if (cmd.toUpperCase() === 'AT') {
+              handleRxLine('OK');
+            } else {
+              handleRxLine("Perintah tidak dikenal. Kirim: '1'=ON, '0'=OFF, '?'=Status");
+            }
+          }, 120);
+          return;
+        }
+
+        if (connMode === 'ble') {
+          if (!bleTxChar) {
+            showToast('Jalur TX BLE belum tersedia. Pindai GATT di tab Bluetooth.', 'warn');
+            return;
+          }
+          try {
+            const bytes = new TextEncoder().encode(payload);
+            const props = bleTxChar.properties;
+            if (props.writeWithoutResponse && typeof bleTxChar.writeValueWithoutResponse === 'function') {
+              await bleTxChar.writeValueWithoutResponse(bytes);
+            } else if (props.write && typeof bleTxChar.writeValueWithResponse === 'function') {
+              await bleTxChar.writeValueWithResponse(bytes);
+            } else {
+              await bleTxChar.writeValue(bytes);
+            }
+            addLog('TX', cmd);
+            addActivity(`Kirim: ${cmd}`, source);
+          } catch (err) {
+            addLog('ERR', `Gagal kirim BLE: ${err.message}`);
+            showToast(`Gagal mengirim perintah: ${err.message}`, 'error');
+          }
+          return;
+        }
+
+        if (connMode === 'serial') {
+          if (!serialPort || !serialPort.writable) {
+            showToast('Port USB Serial tidak siap untuk menulis.', 'warn');
+            return;
+          }
+          try {
+            const writer = serialPort.writable.getWriter();
+            try {
+              await writer.write(new TextEncoder().encode(payload));
+            } finally {
+              writer.releaseLock();
+            }
+            addLog('TX', cmd);
+            addActivity(`Kirim USB: ${cmd}`, source);
+          } catch (err) {
+            addLog('ERR', `Gagal kirim USB: ${err.message}`);
+            showToast(`Gagal kirim USB Serial: ${err.message}`, 'error');
+          }
+          return;
+        }
+
+        showToast('Hubungkan Bluetooth / USB atau aktifkan Mode Simulasi dulu.', 'warn');
+      }
+
+      // =========================================================
+      // WEB BLUETOOTH (BLE) & INSPEKTOR GATT
+      // =========================================================
+      async function connectBle() {
+        if (!navigator.bluetooth) {
+          showToast('Browser ini belum mendukung Web Bluetooth. Gunakan Chrome Android/Desktop (HTTPS) atau USB Serial.', 'warn');
+          switchTab('bluetooth');
+          return;
+        }
+        if (connMode === 'serial') await disconnectSerial();
+
+        const optionalServices = [...COMMON_BLE_SERVICES];
+        const customSvc = normalizeUuid(settings.customSvcUuid);
+        const customChr = normalizeUuid(settings.customChrUuid);
+        if (customSvc && !optionalServices.includes(customSvc)) {
+          optionalServices.unshift(customSvc);
+        }
+
+        try {
+          isConnecting = true;
+          updateConnectionUI();
+          addLog('INFO', `Memindai perangkat BLE (${settings.bleFilterMode === 'smart' ? 'Filter Cerdas' : 'Semua Perangkat'})...`);
+
+          const reqOpts = settings.bleFilterMode === 'smart'
+            ? {
+                filters: [
+                  ...SMART_NAME_PREFIXES.map((namePrefix) => ({ namePrefix })),
+                  { services: ['0000ffe0-0000-1000-8000-00805f9b34fb'] },
+                  { services: ['0000fff0-0000-1000-8000-00805f9b34fb'] },
+                  { services: ['6e400001-b5a3-f393-e0a9-e50e24dcca9e'] },
+                ],
+                optionalServices,
+              }
+            : { acceptAllDevices: true, optionalServices };
+
+          bleDevice = await navigator.bluetooth.requestDevice(reqOpts);
+          bleDevice.addEventListener('gattserverdisconnected', onBleDisconnected);
+
+          addLog('INFO', `Menyambung ke GATT ${bleDevice.name || 'Perangkat BLE'}...`);
+          bleServer = await bleDevice.gatt.connect();
+
+          const services = await bleServer.getPrimaryServices();
+          bleTxChar = null;
+          bleRxChar = null;
+
+          for (const svc of services) {
+            try {
+              const chars = await svc.getCharacteristics();
+              for (const chr of chars) {
+                if (customChr && chr.uuid.toLowerCase() === customChr) {
+                  if (chr.properties.write || chr.properties.writeWithoutResponse) bleTxChar = chr;
+                  if (chr.properties.notify || chr.properties.indicate) bleRxChar = chr;
+                }
+                if (!bleTxChar && (chr.properties.writeWithoutResponse || chr.properties.write)) bleTxChar = chr;
+                if (!bleRxChar && (chr.properties.notify || chr.properties.indicate)) bleRxChar = chr;
+              }
+            } catch (_) {}
+          }
+
+          if (!bleTxChar) {
+            throw new Error('Characteristic tulis (TX) tidak ditemukan. Coba isi UUID kustom atau gunakan Inspektor GATT.');
+          }
+
+          if (bleRxChar) {
+            await bleRxChar.startNotifications();
+            bleRxChar.addEventListener('characteristicvaluechanged', onBleCharChanged);
+          }
+
+          connMode = 'ble';
+          isConnecting = false;
+          stats.lastConn = `BLE ${nowTime(false)}`;
+          saveJson(STORAGE_KEYS.stats, stats);
+          $('statLastConn').textContent = stats.lastConn;
+
+          updateConnectionUI();
+          addLog('INFO', `BLE terhubung ke ${bleDevice.name || 'Perangkat'}. TX: ${bleTxChar.uuid.slice(4, 8).toUpperCase()}`);
+          showToast(`Terhubung ke ${bleDevice.name || 'Modul BLE'}`, 'success');
+
+          if (settings.autoCheck) {
+            setTimeout(() => sendCommand(settings.cmdStatus, 'Auto'), 350);
+          }
+        } catch (err) {
+          isConnecting = false;
+          updateConnectionUI();
+          const msg = mapBleError(err);
+          if (err.name === 'NotFoundError') {
+            addLog('INFO', msg);
+          } else {
+            addLog('ERR', msg);
+            showToast(msg, 'error');
+          }
+        }
+      }
+
+      function mapBleError(err) {
+        if (!err) return 'Terjadi kesalahan Bluetooth.';
+        if (err.name === 'NotFoundError') return 'Pemilihan perangkat dibatalkan atau tidak ada modul yang cocok.';
+        if (err.name === 'SecurityError') return 'Web Bluetooth diblokir (pastikan dibuka di HTTPS & bukan di dalam iframe).';
+        if (err.name === 'NetworkError') return 'Koneksi GATT gagal atau terputus. Dekatkan HP ke modul dan coba lagi.';
+        if (String(err.message).includes('User cancelled')) return 'Pemilihan perangkat dibatalkan.';
+        return `Error BLE: ${err.message}`;
+      }
+
+      function onBleCharChanged(ev) {
+        try {
+          const text = new TextDecoder('utf-8').decode(ev.target.value);
+          feedRxChunk(text);
+        } catch (err) {
+          addLog('ERR', `Gagal decode RX BLE: ${err.message}`);
+        }
+      }
+
+      function onBleDisconnected() {
+        addLog('INFO', 'Koneksi BLE terputus.');
+        if (connMode === 'ble') showToast('Koneksi Bluetooth terputus.', 'warn');
+        bleTxChar = null;
+        bleRxChar = null;
+        bleServer = null;
+        if (connMode === 'ble') connMode = 'none';
+        updateConnectionUI();
+      }
+
+      function disconnectBle() {
+        if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+          bleDevice.gatt.disconnect();
+        } else {
+          onBleDisconnected();
+        }
+      }
+
+      async function scanGattInspector() {
+        const container = $('gattResults');
+        if (connMode !== 'ble' || !bleServer) {
+          container.textContent = 'BLE belum terhubung.';
+          return;
+        }
+        container.textContent = 'Memindai Service & Characteristic...';
+        try {
+          const services = await bleServer.getPrimaryServices();
+          container.innerHTML = '';
+          for (const svc of services) {
+            const svcDiv = document.createElement('div');
+            svcDiv.className = 'gatt-service';
+            svcDiv.innerHTML = `<div class="mono" style="font-size:0.72rem; color:var(--sky); word-break:break-all;"><strong>SVC:</strong> ${svc.uuid}</div>`;
+            try {
+              const chars = await svc.getCharacteristics();
+              for (const chr of chars) {
+                const props = [];
+                if (chr.properties.read) props.push('READ');
+                if (chr.properties.write) props.push('WRITE');
+                if (chr.properties.writeWithoutResponse) props.push('WRITE_NO_RESP');
+                if (chr.properties.notify) props.push('NOTIFY');
+                if (chr.properties.indicate) props.push('INDICATE');
+
+                const cDiv = document.createElement('div');
+                cDiv.className = 'gatt-char';
+                cDiv.innerHTML = `
+                  <div class="mono" style="word-break:break-all;"><strong>CHR:</strong> ${chr.uuid}</div>
+                  <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                    ${props.map((p) => `<span class="badge">${p}</span>`).join('')}
+                    ${(chr.properties.write || chr.properties.writeWithoutResponse) ? `<button class="btn btn-sm use-tx" type="button" style="margin-left:auto; padding:3px 8px; font-size:0.68rem;">Pakai TX</button>` : ''}
+                    ${(chr.properties.notify || chr.properties.indicate) ? `<button class="btn btn-sm use-rx" type="button" style="padding:3px 8px; font-size:0.68rem;">Pakai RX</button>` : ''}
+                  </div>
+                `;
+                const txBtn = cDiv.querySelector('.use-tx');
+                if (txBtn) {
+                  txBtn.onclick = () => {
+                    bleTxChar = chr;
+                    showToast(`Jalur TX diatur ke ${chr.uuid.slice(4, 8).toUpperCase()}`, 'success');
+                    addLog('INFO', `Manual TX -> ${chr.uuid}`);
+                  };
+                }
+                const rxBtn = cDiv.querySelector('.use-rx');
+                if (rxBtn) {
+                  rxBtn.onclick = async () => {
+                    try {
+                      if (bleRxChar) bleRxChar.removeEventListener('characteristicvaluechanged', onBleCharChanged);
+                      bleRxChar = chr;
+                      await bleRxChar.startNotifications();
+                      bleRxChar.addEventListener('characteristicvaluechanged', onBleCharChanged);
+                      showToast(`Jalur RX diatur ke ${chr.uuid.slice(4, 8).toUpperCase()}`, 'success');
+                      addLog('INFO', `Manual RX -> ${chr.uuid}`);
+                    } catch (e) {
+                      showToast(`Gagal aktifkan notify: ${e.message}`, 'error');
+                    }
+                  };
+                }
+                svcDiv.appendChild(cDiv);
+              }
+            } catch (_) {
+              svcDiv.innerHTML += `<div class="small muted" style="margin-top:4px;">Tidak dapat membaca characteristic.</div>`;
+            }
+            container.appendChild(svcDiv);
+          }
+        } catch (err) {
+          container.textContent = `Gagal memindai GATT: ${err.message}`;
+        }
+      }
+
+      // =========================================================
+      // WEB SERIAL (USB / OTG)
+      // =========================================================
+      async function connectSerial() {
+        if (!('serial' in navigator)) {
+          showToast('Web Serial belum didukung di browser ini. Gunakan Chrome/Edge di Desktop atau Android OTG.', 'warn');
+          return;
+        }
+        if (connMode === 'ble') disconnectBle();
+        const baudRate = parseInt($('serialBaudSelect').value, 10) || 9600;
+        settings.serialBaud = baudRate;
+        saveJson(STORAGE_KEYS.settings, settings);
+
+        try {
+          isConnecting = true;
+          updateConnectionUI();
+          serialPort = await navigator.serial.requestPort();
+          await serialPort.open({ baudRate });
+          serialReadAbort = false;
+          connMode = 'serial';
+          isConnecting = false;
+          stats.lastConn = `USB ${nowTime(false)}`;
+          saveJson(STORAGE_KEYS.stats, stats);
+          $('statLastConn').textContent = stats.lastConn;
+
+          updateConnectionUI();
+          addLog('INFO', `Web Serial terhubung (${baudRate} baud).`);
+          showToast(`USB Serial terhubung (${baudRate} baud)`, 'success');
+
+          readSerialLoop();
+          if (settings.autoCheck) {
+            setTimeout(() => sendCommand(settings.cmdStatus, 'Auto'), 600);
+          }
+        } catch (err) {
+          isConnecting = false;
+          updateConnectionUI();
+          if (err.name === 'NotFoundError') {
+            addLog('INFO', 'Pemilihan port USB dibatalkan.');
+          } else {
+            addLog('ERR', `Error USB Serial: ${err.message}`);
+            showToast(`Gagal membuka USB Serial: ${err.message}`, 'error');
+          }
+        }
+      }
+
+      async function readSerialLoop() {
+        const decoder = new TextDecoder();
+        while (serialPort && serialPort.readable && !serialReadAbort) {
+          serialReader = serialPort.readable.getReader();
+          try {
+            while (!serialReadAbort) {
+              const { value, done } = await serialReader.read();
+              if (done) break;
+              if (value) feedRxChunk(decoder.decode(value, { stream: true }));
+            }
+          } catch (err) {
+            if (!serialReadAbort) addLog('ERR', `Error baca USB: ${err.message}`);
+          } finally {
+            try { serialReader.releaseLock(); } catch (_) {}
+            serialReader = null;
+          }
+        }
+      }
+
+      async function disconnectSerial() {
+        serialReadAbort = true;
+        if (serialReader) {
+          try { await serialReader.cancel(); } catch (_) {}
+        }
+        if (serialPort) {
+          try { await serialPort.close(); } catch (_) {}
+          serialPort = null;
+        }
+        if (connMode === 'serial') connMode = 'none';
+        updateConnectionUI();
+        addLog('INFO', 'Koneksi USB Serial ditutup.');
+      }
+
+      // =========================================================
+      // TIMER HITUNG MUNDUR & JADWAL HARIAN
+      // =========================================================
+      function startTimer(totalSec, action) {
+        if (totalSec <= 0) {
+          showToast('Durasi timer harus lebih dari 0 detik.', 'warn');
+          return;
+        }
+        stopTimer(false);
+        timerTotalSec = totalSec;
+        timerRemainSec = totalSec;
+        timerAction = action;
+        $('btnCancelTimer').disabled = false;
+        $('timerActionLabel').textContent = action === 'on' ? 'Akan Menyala' : 'Akan Padam';
+        updateTimerUI();
+
+        timerInterval = setInterval(() => {
+          timerRemainSec -= 1;
+          updateTimerUI();
+          if (timerRemainSec <= 0) {
+            const act = timerAction;
+            stopTimer(false);
+            if (connMode === 'none') {
+              showToast('Timer habis, namun alat belum terhubung.', 'warn');
+              addLog('ERR', 'Timer habis saat koneksi terputus.');
+            } else {
+              sendCommand(act === 'on' ? settings.cmdOn : settings.cmdOff, 'Timer');
+              showToast(`Timer selesai: lampu ${act === 'on' ? 'dinyalakan' : 'dimatikan'}.`, 'success');
+            }
+          }
+        }, 1000);
+      }
+
+      function stopTimer(notify = true) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerRemainSec = 0;
+        timerTotalSec = 0;
+        $('btnCancelTimer').disabled = true;
+        $('timerActionLabel').textContent = 'Siap';
+        updateTimerUI();
+        if (notify) showToast('Timer dibatalkan.', 'info');
+      }
+
+      function updateTimerUI() {
+        const txt = formatDuration(timerRemainSec);
+        $('timerClockDisplay').textContent = txt;
+        $('statTimer').textContent = timerRemainSec > 0 ? txt : 'Tidak ada';
+        const circ = 326.73;
+        const ratio = timerTotalSec > 0 ? timerRemainSec / timerTotalSec : 1;
+        $('timerProgressRing').style.strokeDashoffset = String(circ * (1 - ratio));
+      }
+
+      function renderSchedules() {
+        const list = $('scheduleList');
+        if (schedules.length === 0) {
+          list.innerHTML = `<p class="small muted" style="margin:0;">Belum ada jadwal tersimpan.</p>`;
+          return;
+        }
+        const dayMap = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        list.innerHTML = schedules.map((s) => `
+          <div class="list-item">
+            <div class="list-item-main">
+              <div class="list-item-title">${escapeHtml(s.label)} • <span class="mono">${s.time}</span></div>
+              <div class="list-item-sub">${s.action === 'on' ? 'Nyalakan (1)' : 'Matikan (0)'} • ${s.days.map((d) => dayMap[d]).join(', ')}</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" ${s.enabled ? 'checked' : ''} data-toggle-sched="${s.id}" />
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+            </label>
+            <button class="btn btn-sm btn-danger-outline" data-del-sched="${s.id}" type="button" style="padding:5px 9px;">×</button>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-toggle-sched]').forEach((el) => {
+          el.onchange = () => {
+            const item = schedules.find((x) => x.id === el.dataset.toggleSched);
+            if (item) { item.enabled = el.checked; saveJson(STORAGE_KEYS.schedules, schedules); }
+          };
+        });
+        list.querySelectorAll('[data-del-sched]').forEach((el) => {
+          el.onclick = () => {
+            schedules = schedules.filter((x) => x.id !== el.dataset.delSched);
+            saveJson(STORAGE_KEYS.schedules, schedules);
+            renderSchedules();
+          };
+        });
+      }
+
+      function tickBackground() {
+        // Counter lama nyala
+        if (isLampOn && lampOnSince) {
+          $('statUptime').textContent = formatDuration((Date.now() - lampOnSince) / 1000);
+        }
+        // Cek jadwal otomatis
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const day = now.getDay();
+        const stamp = `${todayKey()}-${hhmm}`;
+        schedules.forEach((s) => {
+          if (!s.enabled || s.time !== hhmm || !s.days.includes(day)) return;
+          if (lastScheduleMinute[s.id] === stamp) return;
+          lastScheduleMinute[s.id] = stamp;
+          if (connMode !== 'none') {
+            sendCommand(s.action === 'on' ? settings.cmdOn : settings.cmdOff, 'Jadwal');
+            showToast(`Jadwal "${s.label}" dijalankan.`, 'info');
+          } else {
+            addLog('ERR', `Jadwal "${s.label}" terlewat karena alat tidak terhubung.`);
+          }
+        });
+      }
+
+      // =========================================================
+      // DIAGNOSTIK BROWSER & PERANGKAT
+      // =========================================================
+      async function runDiagnostics() {
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua);
+        const isAndroid = /Android/i.test(ua);
+        const isInApp = /WhatsApp|Telegram|FBAN|FBAV|Instagram|Line/i.test(ua);
+        const inIframe = window.self !== window.top;
+        const isSecure = window.isSecureContext;
+        const hasBle = 'bluetooth' in navigator;
+        const hasSerial = 'serial' in navigator;
+        let btAvail = 'Tidak diketahui';
+        if (hasBle && typeof navigator.bluetooth.getAvailability === 'function') {
+          try { btAvail = (await navigator.bluetooth.getAvailability()) ? 'Tersedia' : 'Tidak aktif / Tidak ada'; } catch (_) {}
+        }
+
+        const items = [
+          { k: 'HTTPS / Secure Context', v: isSecure ? 'Ya' : 'Tidak', ok: isSecure },
+          { k: 'Web Bluetooth (BLE)', v: hasBle ? 'Didukung' : 'Tidak didukung', ok: hasBle },
+          { k: 'Adapter Bluetooth', v: btAvail, ok: btAvail === 'Tersedia' },
+          { k: 'Web Serial (USB/OTG)', v: hasSerial ? 'Didukung' : 'Tidak didukung', ok: hasSerial },
+          { k: 'Platform', v: isIOS ? 'iOS' : isAndroid ? 'Android' : 'Desktop', ok: !isIOS },
+          { k: 'Mode Tampilan', v: inIframe ? 'Preview / iFrame' : isInApp ? 'In-App Browser' : 'Browser Normal', ok: !inIframe && !isInApp },
+        ];
+
+        $('diagGrid').innerHTML = items.map((i) =>
+          `<div class="diag-item"><span>${i.k}</span><span class="badge ${i.ok ? 'badge-green' : 'badge-amber'}">${i.v}</span></div>`
+        ).join('');
+
+        const tips = [];
+        if (inIframe) tips.push('Sedang berjalan di dalam jendela <strong>Preview / iFrame</strong> — Web Bluetooth diblokir. Gunakan tombol <strong>Coba Mode Simulasi</strong> atau unggah ke Netlify (HTTPS).');
+        if (isIOS) tips.push('Safari & Chrome di <strong>iOS</strong> belum mendukung Web Bluetooth secara langsung.');
+        if (isInApp) tips.push('Buka link langsung di <strong>Google Chrome</strong>, bukan browser bawaan WhatsApp/Telegram.');
+        if (!isSecure) tips.push('Web Bluetooth & Web Serial wajib dibuka melalui alamat <strong>HTTPS</strong>.');
+
+        const tipsBox = $('diagTips');
+        const topNotice = $('topNotice');
+        if (tips.length > 0) {
+          tipsBox.innerHTML = `<span>${tips.join('<br>')}</span>`;
+          tipsBox.classList.remove('hidden');
+          $('topNoticeText').innerHTML = tips[0];
+          topNotice.classList.remove('hidden');
+        } else {
+          tipsBox.classList.add('hidden');
+        }
+      }
+
+      // =========================================================
+      // EVENT LISTENERS
+      // =========================================================
+      function bindEvents() {
+        // Tab navigation
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.onclick = () => switchTab(btn.dataset.tab);
+        });
+        document.querySelectorAll('[data-goto]').forEach((btn) => {
+          btn.onclick = () => switchTab(btn.dataset.goto);
+        });
+
+        // Theme toggle
+        $('btnThemeToggle').onclick = () => {
+          settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+          saveJson(STORAGE_KEYS.settings, settings);
+          applyTheme(settings.theme);
+          updateLampUI(isLampOn);
+        };
+
+        // Top quick connect & simulation toggles
+        $('btnQuickConnect').onclick = () => {
+          if (connMode === 'sim') {
+            connMode = 'none';
+            updateConnectionUI();
+            addLog('INFO', 'Mode Simulasi dimatikan.');
+          } else if (connMode === 'ble') {
+            disconnectBle();
+          } else if (connMode === 'serial') {
+            disconnectSerial();
+          } else {
+            connectBle();
+          }
+        };
+
+        const toggleSim = (checked) => {
+          if (checked) {
+            if (connMode === 'ble') disconnectBle();
+            if (connMode === 'serial') disconnectSerial();
+            connMode = 'sim';
+            addLog('INFO', 'Mode Simulasi diaktifkan (Arduino virtual siap).');
+            showToast('Mode Simulasi aktif! Silakan uji tombol ON / OFF.', 'info');
+          } else if (connMode === 'sim') {
+            connMode = 'none';
+            addLog('INFO', 'Mode Simulasi dimatikan.');
+          }
+          updateConnectionUI();
+        };
+        $('simToggleTop').onchange = (e) => toggleSim(e.target.checked);
+        $('simToggleTab').onchange = (e) => toggleSim(e.target.checked);
+        $('btnTrySim').onclick = () => {
+          toggleSim(true);
+          $('topNotice').classList.add('hidden');
+        };
+        $('btnDismissNotice').onclick = () => $('topNotice').classList.add('hidden');
+
+        // Kontrol utama
+        $('bulbToggleBtn').onclick = () => {
+          feedbackClick(!isLampOn);
+          sendCommand(isLampOn ? settings.cmdOff : settings.cmdOn, 'Bohlam');
+        };
+        $('btnOn').onclick = () => { feedbackClick(true); sendCommand(settings.cmdOn, 'Tombol'); };
+        $('btnOff').onclick = () => { feedbackClick(false); sendCommand(settings.cmdOff, 'Tombol'); };
+        $('btnStatus').onclick = () => { feedbackClick(true); sendCommand(settings.cmdStatus, 'Tombol'); };
+
+        // Preset cepat
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.onclick = () => {
+            const sec = parseInt(btn.dataset.sec, 10);
+            const action = btn.dataset.action;
+            if (action === 'on') {
+              sendCommand(settings.cmdOn, 'Preset');
+              startTimer(sec, 'off');
+              showToast(`Lampu dinyalakan dengan timer mati ${Math.round(sec / 60)} menit.`, 'success');
+            } else {
+              startTimer(sec, 'off');
+              showToast(`Timer mati otomatis diatur ${Math.round(sec / 60)} menit.`, 'info');
+            }
+          };
+        });
+
+        // Timer
+        $('btnStartTimer').onclick = () => {
+          const h = parseInt($('timerH').value, 10) || 0;
+          const m = parseInt($('timerM').value, 10) || 0;
+          const s = parseInt($('timerS').value, 10) || 0;
+          startTimer(h * 3600 + m * 60 + s, $('timerActionSelect').value);
+        };
+        $('btnCancelTimer').onclick = () => stopTimer(true);
+
+        // Jadwal
+        document.querySelectorAll('#schedDays .day-chip').forEach((chip) => {
+          chip.onclick = () => chip.classList.toggle('active');
+        });
+        $('btnAddSchedule').onclick = () => {
+          const label = $('schedLabel').value.trim() || 'Jadwal Lampu';
+          const time = $('schedTime').value || '18:00';
+          const action = $('schedAction').value;
+          const days = Array.from(document.querySelectorAll('#schedDays .day-chip.active')).map((c) => Number(c.dataset.day));
+          if (days.length === 0) {
+            showToast('Pilih minimal 1 hari.', 'warn');
+            return;
+          }
+          schedules.push({ id: String(Date.now()), label, time, action, days, enabled: true });
+          saveJson(STORAGE_KEYS.schedules, schedules);
+          $('schedLabel').value = '';
+          renderSchedules();
+          showToast('Jadwal berhasil ditambahkan.', 'success');
+        };
+        $('btnClearHistory').onclick = async () => {
+          if (await askConfirm('Hapus Riwayat', 'Yakin ingin menghapus seluruh riwayat aktivitas?')) {
+            history = [];
+            saveJson(STORAGE_KEYS.history, history);
+            renderActivities();
+            showToast('Riwayat aktivitas dibersihkan.', 'info');
+          }
+        };
+
+        // Terminal
+        document.querySelectorAll('.filter-pills .pill-btn').forEach((btn) => {
+          btn.onclick = () => {
+            document.querySelectorAll('.filter-pills .pill-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeLogFilter = btn.dataset.filter;
+            renderLogs();
+          };
+        });
+        const sendManual = () => {
+          const val = $('manualCmdInput').value;
+          if (!val) return;
+          sendCommand(val, 'Terminal');
+          $('manualCmdInput').value = '';
+        };
+        $('btnSendManual').onclick = sendManual;
+        $('manualCmdInput').onkeydown = (e) => { if (e.key === 'Enter') sendManual(); };
+        document.querySelectorAll('.quick-cmd').forEach((btn) => {
+          btn.onclick = () => sendCommand(btn.dataset.cmd, 'Terminal');
+        });
+        $('lineEndingSelect').onchange = (e) => {
+          settings.lineEnding = e.target.value;
+          saveJson(STORAGE_KEYS.settings, settings);
+        };
+        $('btnCopyLog').onclick = () => {
+          const text = logs.map((l) => `${l.ts} [${l.tag}] ${l.message}`).join('\n');
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Log disalin ke clipboard.', 'success');
+        };
+        $('btnExportLog').onclick = () => {
+          const text = logs.map((l) => `${l.ts} [${l.tag}] ${l.message}`).join('\n');
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `log-lampu-teras-${todayKey()}.txt`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+        };
+        $('btnClearLog').onclick = () => { logs = []; renderLogs(); };
+
+        // Tab Bluetooth & Diagnostik
+        $('bleFilterMode').onchange = (e) => {
+          settings.bleFilterMode = e.target.value;
+          saveJson(STORAGE_KEYS.settings, settings);
+        };
+        $('btnConnectBle').onclick = connectBle;
+        $('btnConnectSerial').onclick = connectSerial;
+        $('btnDisconnectAny').onclick = () => {
+          if (connMode === 'ble') disconnectBle();
+          if (connMode === 'serial') disconnectSerial();
+        };
+        document.querySelectorAll('.uuid-preset').forEach((btn) => {
+          btn.onclick = () => {
+            $('customSvcUuid').value = btn.dataset.svc;
+            $('customChrUuid').value = btn.dataset.chr;
+            showToast(`Preset ${btn.textContent} dimuat. Klik Simpan UUID.`, 'info');
+          };
+        });
+        $('btnSaveUuid').onclick = () => {
+          settings.customSvcUuid = $('customSvcUuid').value.trim();
+          settings.customChrUuid = $('customChrUuid').value.trim();
+          saveJson(STORAGE_KEYS.settings, settings);
+          showToast('UUID kustom berhasil disimpan.', 'success');
+        };
+        $('btnScanGatt').onclick = scanGattInspector;
+        $('btnRefreshDiag').onclick = runDiagnostics;
+
+        // Tab Pengaturan
+        $('btnSaveSettings').onclick = () => {
+          settings.lampName = $('setLampName').value.trim() || 'Lampu Teras';
+          settings.lampLoc = $('setLampLoc').value.trim();
+          settings.cmdOn = $('setCmdOn').value.trim() || '1';
+          settings.cmdOff = $('setCmdOff').value.trim() || '0';
+          settings.cmdStatus = $('setCmdStatus').value.trim() || '?';
+          settings.loadMode = $('setLoadMode').value;
+          settings.autoCheck = $('setAutoCheck').checked;
+          settings.haptic = $('setHaptic').checked;
+          settings.sound = $('setSound').checked;
+          saveJson(STORAGE_KEYS.settings, settings);
+          applySettingsToUI();
+          showToast('Pengaturan berhasil disimpan.', 'success');
+        };
+        $('btnResetSettings').onclick = async () => {
+          if (await askConfirm('Reset Pengaturan', 'Kembalikan seluruh pengaturan ke nilai awal?')) {
+            settings = { ...DEFAULT_SETTINGS };
+            saveJson(STORAGE_KEYS.settings, settings);
+            applySettingsToUI();
+            showToast('Pengaturan dikembalikan ke default.', 'info');
+          }
+        };
+      }
+
+      // =========================================================
+      // INISIALISASI
+      // =========================================================
+      applySettingsToUI();
+      updateLampUI(false);
+      updateConnectionUI();
+      renderSchedules();
+      renderActivities();
+      addLog('INFO', 'Panel Lampu Teras Pintar siap digunakan.');
+      bindEvents();
+      runDiagnostics();
+      setInterval(tickBackground, 1000);
+    })();
+  </script>
+</body>
+</html>
